@@ -28,15 +28,13 @@ declare(strict_types=1);
 
 namespace kim\present\kortimings\utils;
 
-use function array_search;
 use function count;
-use function hexdec;
 use function implode;
-use function json_encode;
-use function preg_match;
+use function intdiv;
+use function mb_ord;
+use function mb_str_split;
 use function preg_split;
 use function str_replace;
-use function substr;
 
 final class RomajaConverter{
     private const TYPE_DEFAULT = 0;
@@ -230,7 +228,7 @@ final class RomajaConverter{
         "ㄷㄹ" => "ㄴㄴ",
         "ㄷㅁ" => "ㅁㅁ",
         "ㄷㅂ" => "ㅂㅂ",
-        "ㄷㅇ" => " ㄷ",
+        "ㄷㅇ" => "ㄷ",
         "ㄹㄴ" => "ㄹㄹ",
         "ㄹㅇ" => "ㄹ",
         "ㄺㄴ" => "ㄹㄹ",
@@ -274,30 +272,30 @@ final class RomajaConverter{
         "ㅍㅇ" => "ㅍ"
     ];
 
+    /** Code point of the first (가) and the last (힣) Hangul syllable */
+    private const SYLLABLE_FIRST = 0xAC00;
+    private const SYLLABLE_LAST = 0xD7A3;
+
+    /** Converts the Hangul syllables of the given text to the Roman alphabet, and keeps any other character as it is. */
     public static function convert(string $str) : string{
         //문자열을 한글자씩 분리
-        $chars = preg_split("//u", $str);
+        $chars = preg_split("//u", $str, -1, PREG_SPLIT_NO_EMPTY);
+        if($chars === false){
+            //Not a valid UTF-8 string
+            return $str;
+        }
 
         //글자를 초-중-성으로 분리
         $parts = [];
         foreach($chars as $char){
-            if($char === ""){
-                continue;
-            }elseif(preg_match("/[가-힣]/u", $char)){
-                $char = hexdec(substr(json_encode($char), 3, 4)) - 44032;
+            $codePoint = mb_ord($char, "UTF-8");
+            if($codePoint !== false && $codePoint >= self::SYLLABLE_FIRST && $codePoint <= self::SYLLABLE_LAST){
+                $index = $codePoint - self::SYLLABLE_FIRST;
 
-                $cho = self::CHO_MAP[$char / 28 / 21] ?? "";
-                if(!empty($cho)){
-                    $parts[] = [self::TYPE_CHO, $cho];
-                }
-
-                $jung = self::JUNG_MAP[(int) $char / 28 % 21] ?? "";
-                if(!empty($jung)){
-                    $parts[] = [self::TYPE_JUNG, $jung];
-                }
-
-                $jong = self::JONG_MAP[(int) $char % 28] ?? "";
-                if(!empty($jong)){
+                $parts[] = [self::TYPE_CHO, self::CHO_MAP[intdiv($index, 28 * 21)]];
+                $parts[] = [self::TYPE_JUNG, self::JUNG_MAP[intdiv($index, 28) % 21]];
+                $jong = self::JONG_MAP[$index % 28];
+                if($jong !== ""){
                     $parts[] = [self::TYPE_JONG, $jong];
                 }
             }else{
@@ -321,25 +319,21 @@ final class RomajaConverter{
                     break;
 
                 case self::TYPE_JONG:
-                    if(isset($parts[$i + 1])){
-                        [$nextType, $nextPart] = $parts[$i + 1];
-                        if($nextType === self::TYPE_CHO){
-                            $key = $part . $nextPart;
-                            if(isset(self::TRANSFORM_MAP[$key])){
-                                $transform = self::TRANSFORM_MAP[$key];
-                                if(mb_strlen($transform) <= 1){
-                                    $parts[$i + 1][1] = self::CHO_MAP[array_search($transform[0], self::CHO_MAP)];
-                                    break;
-                                }else{
-                                    $part = self::JONG_MAP[array_search($transform[0], self::JONG_MAP)];
-                                    $parts[$i + 1][1] = self::CHO_MAP[array_search($transform[1], self::CHO_MAP)];
-                                }
+                    if(isset($parts[$i + 1]) && $parts[$i + 1][0] === self::TYPE_CHO){
+                        $nextPart = $parts[$i + 1][1];
+                        $transform = self::TRANSFORM_MAP[$part . $nextPart] ?? null;
+                        if($transform !== null){
+                            //자음 동화 : 받침이 없어지고 다음 초성이 바뀌거나(1글자), 받침과 다음 초성이 모두 바뀜(2글자)
+                            $transformed = mb_str_split($transform);
+                            if(count($transformed) === 1){
+                                $parts[$i + 1][1] = $transformed[0];
+                                break;
                             }
+                            $part = $transformed[0];
+                            $parts[$i + 1][1] = $transformed[1];
                         }
                     }
-                    if(!empty($part)){
-                        $converted[] = self::JONG_TABLE[$part];
-                    }
+                    $converted[] = self::JONG_TABLE[$part];
                     break;
 
                 default:

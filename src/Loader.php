@@ -20,7 +20,6 @@
  *  ( . .) ♥
  *  c(")(")
  *
- * @noinspection PhpIllegalPsrClassPathInspection
  * @noinspection SpellCheckingInspection
  */
 
@@ -42,6 +41,6 @@ final class Loader extends PluginBase{
         }
 
         //Register "kor:timings" command
-        $commandMap->register("kor", new KorTimingsCommand("timings"));
+        $commandMap->register("kor", new KorTimingsCommand());
     }
 }

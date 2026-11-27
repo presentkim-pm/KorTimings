@@ -1,0 +1,29 @@
+{
+  "name": "presentkim/kortimings",
+  "description": "A plugin for axolotl-pm/PocketMine-MP that converts the Korean (Hangul) of timings reports automatically",
+  "type": "project",
+  "license": "LGPL-3.0-or-later",
+  "require": {
+    "php": "^8.4"
+  },
+  "require-dev": {
+    "axolotl-pm/pocketmine-mp": "^5.51",
+    "phpunit/phpunit": "^12.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "kim\\present\\kortimings\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "kim\\present\\kortimings\\tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
