@@ -36,6 +36,10 @@
 - **Key concepts**
   - `Loader` – unregisters the server's `timings` command and registers `KorTimingsCommand` (`kor:timings`).
   - `KorTimingsCommand` – extends the server's `TimingsCommand` and takes over `paste`.
+  - `TimingsCompletion` – tells the clients the modes (`on`, `off`, `paste`, `reset`, `report`, `merged`) so they are
+    autocompleted. It uses [presentkim/libcommand](https://github.com/presentkim-pm/libcommand) `^3.1`: the overloads are
+    merged into the command list the server sends, so other plugins' autocompletion is kept. The command itself still runs
+    as before.
   - `RomajaConverter::convert()` – Hangul to Roman alphabet conversion, with the consonant assimilation of Korean pronunciation.
 
 ---
@@ -61,6 +65,8 @@
 
 - `/timings on`, `/timings off`, `/timings reset`, `/timings report`, `/timings merged` – same as the server's command.
 - `/timings paste` – uploads the timings report with its Hangul converted, and prints the link.
+- The modes are autocompleted in the client, and the description of the command is shown in Korean to players whose
+  language is Korean (`resources/locale`).
 - Permission: `pocketmine.command.timings` (the server's own permission for the command).
 
 ---
