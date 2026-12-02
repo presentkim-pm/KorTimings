@@ -28,9 +28,16 @@ declare(strict_types=1);
 namespace kim\present\kortimings;
 
 use kim\present\kortimings\command\KorTimingsCommand;
+use kim\present\lib\command\translator\ClosureMessageTranslator;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use pocketmine\command\CommandSender;
+use pocketmine\lang\KnownTranslationFactory;
+use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 
 final class Loader extends PluginBase{
+    use MultilingualPluginTrait;
+
     protected function onLoad() : void{
         $commandMap = $this->getServer()->getCommandMap();
 
@@ -42,5 +49,17 @@ final class Loader extends PluginBase{
 
         //Register "kor:timings" command
         $commandMap->register("kor", new KorTimingsCommand());
+    }
+
+    protected function onEnable() : void{
+        $translator = new ClosureMessageTranslator(function(string $id, array $params, ?CommandSender $sender) : ?string{
+            $locale = $sender instanceof Player ? $sender->getLocale() : null;
+            return $this->getTranslator()->hasKey($id, $locale) ? $this->translate($id, $params, $locale) : null;
+        });
+        $this->getServer()->getPluginManager()->registerEvents(new TimingsCompletion(
+            $this,
+            $this->getServer()->getLanguage()->translate(KnownTranslationFactory::pocketmine_command_timings_description()),
+            $translator
+        ), $this);
     }
 }
