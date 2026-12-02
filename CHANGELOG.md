@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 (2026-12-02)
+
+### ✨ Features
+- The modes of `/timings` (`on`, `off`, `paste`, `reset`, `report`, `merged`) are autocompleted in the client. The overloads
+  are described with [presentkim/libcommand](https://packagist.org/packages/presentkim/libcommand) `^3.1` and merged into
+  the command list, so it does not conflict with other plugins. The command still runs as before.
+- The description of the command is shown in Korean to Korean players
+  ([presentkim/libmultilingual](https://packagist.org/packages/presentkim/libmultilingual) `^2.1`, `resources/locale`).
+
 ## 2.0.0 (2026-11-27)
 
 The version for the old [PocketMine-MP](https://github.com/pmmp/PocketMine-MP) API 4 is kept on the
